@@ -4,11 +4,33 @@ const url =
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  let message = $("input").value;
-  const data = await ai(message);
-  console.log(data.candidates[0].content.parts[0].text);
+  const input = $("input").value;
   $("input").value = "";
+  htmlInjection(input, "user");
+
+  const data = await ai(input);
+  htmlInjection(data.candidates[0].content.parts[0].text);
 });
+
+function htmlInjection(message, type = "bot") {
+  if (type === "bot") {
+    $("#text").innerHTML += `
+    <p
+        class="size-fit bg-black text-white font-bold p-4 rounded-xl mt-4"
+    >
+      ${message}
+    </p>
+    `;
+  } else {
+    $("#text").innerHTML += `
+    <p
+        class="size-fit bg-white text-black font-bold p-4 rounded-xl text-end mt-4 ml-auto"
+    >
+      ${message}
+    </p>
+    `;
+  }
+}
 
 async function ai(message) {
   const res = await fetch(url, {
@@ -17,7 +39,15 @@ async function ai(message) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      contents: [{ parts: [{ text: message }] }],
+      contents: [
+        {
+          parts: [
+            {
+              text: `Make a short answer of this request, has to be of max 300 characters: ${message}`,
+            },
+          ],
+        },
+      ],
     }),
   });
 
